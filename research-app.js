@@ -122,7 +122,7 @@ async function commitFit(){
  const snapshot={cameraSignature,at:new Date().toISOString(),originalSHA256:session.sha256,kind:analysis.kind,model:analysis.model,settings,excluded:[...exclusions],excludeNotes:structuredClone(session.exclusionNotes||{}),params:structuredClone(analysis.params),metrics:structuredClone(analysis.metrics),ci:structuredClone(analysis.ci),issues:[...analysis.issues],bootstrapN:analysis.bootstrapN};
  delete session.cameraChanged;session.fitSettings=settings;session.fitSnapshots=[...(session.fitSnapshots||[]),snapshot].slice(-30);
  stamp('fit_saved','Fit '+analysis.model+' salvato: '+analysis.metrics.n+' punti, esclusi '+exclusions.size+'; R² = '+f(analysis.metrics.r2,3));
- await transact('readwrite',o=>o.put(storageSession()));await refresh();renderCurrent();toast('Analisi, scelte del modello e parametri salvati nel diario (ultime 30 versioni).');
+ await transact('readwrite',o=>o.put(storageSession()));await refresh();renderCurrent();toast('Analisi, scelte del modello e parametri salvati nel diario (ultime 30 versioni).');return true;
 }
 function saveAnalysisJson(){if(!session||!analysis?.ok)return toast('Nessun fit da esportare.',true);let r={software:'LCproT Research 1.1.0',experimentId:session.id,file:session.filename,sha256:session.sha256,meta:session.meta,exclusions:session.exclusions,exclusionNotes:session.exclusionNotes,fit:{kind:analysis.kind,model:analysis.model,params:analysis.params,metrics:analysis.metrics,issues:analysis.issues,bootstrapN:analysis.bootstrapN,ci:analysis.ci,regimes:analysis.regimes,setup:analysis.setup}};download(JSON.stringify(r,null,2),'LCproT_Research_fit_'+session.meta.plant+'.json','application/json');}
 function makeReport(){
@@ -199,9 +199,9 @@ for(const n of newlyDone)stamp('workflow_stage','Passaggio '+(n+1)+' completato:
 await transact('readwrite',o=>o.put(storageSession()));await refresh();}
 // Clarity 2.25: fit and save every reading with one model. Each fit is exactly the one the user would compute and save by hand.
 async function fitAll(project,items,opts={},progress=()=>{}){const out=[];let i=0;for(const {c,r} of items){progress(++i,items.length,r.name);let ok=false,reason='';
- try{const opened=r.legacyId?await selectExperiment(r.legacyId,true):await openReading(r,{kind:project.kind,condition:c.name,experiment:project.name});if(opened===false)throw Error('lettura non apribile');
+ try{const opened=r.legacyId?await selectExperiment(r.legacyId):await openReading(r,{kind:project.kind,condition:c.name,experiment:project.name});if(opened===false)throw Error('lettura non apribile');
   if(project.kind==='aq')$('curveModel').value=opts.model||'nonrect-theta';else $('curveTempCorr').checked=opts.tempCorrection!==false;recomputeFit();
-  if(!analysis?.ok)throw Error(analysis?.reason||'fit non riuscito');const before=(session.fitSnapshots||[]).length;await commitFit();if((session.fitSnapshots||[]).length===before)throw Error('fit non salvato, controlla la scheda');ok=true;}
+  if(!analysis?.ok)throw Error(analysis?.reason||'fit non riuscito');if(await commitFit()!==true)throw Error('fit non salvato, controlla la scheda');ok=true;}
  catch(e){reason=e.message;}
  out.push({reading:r.id,name:r.name,condition:c.name,ok,reason,model:analysis?.model,aicc:analysis?.metrics?.aicc,alternative:analysis?.comparison||null,issues:ok?analysis.issues.length:0});}
  return out;}
