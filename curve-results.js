@@ -11,7 +11,9 @@ const definitions={
  LCP:['LCP','Luce alla quale il modello stima An = 0','µmol fotoni m⁻² s⁻¹'],
  Q90:['Q90 lordo','Luce al 90% dell’asintoto lordo del modello','µmol fotoni m⁻² s⁻¹'],
  Vcmax:['Vcmax apparente','Stima condizionata alle ipotesi biochimiche del modello','µmol CO₂ m⁻² s⁻¹'],
- Joper:['J operativo','Trasporto elettronico operativo stimato; non equivale automaticamente a Jmax','µmol elettroni m⁻² s⁻¹']
+ Joper:['J operativo','Trasporto elettronico operativo stimato; non equivale automaticamente a Jmax','µmol elettroni m⁻² s⁻¹'],
+ A1500:['A a 1500','An prevista dal modello a Qleaf 1500, dentro il range misurato','µmol CO₂ m⁻² s⁻¹'],
+ Vcmax25:['Vcmax a 25 °C','Vcmax riportata a 25 °C (Arrhenius, Bernacchi 2001)','µmol CO₂ m⁻² s⁻¹']
 };
 function overview(p,dataset){
  const stats=C.summarize(C.metricSeries(dataset,'an'));
@@ -23,7 +25,7 @@ function overview(p,dataset){
 function observedHTML(p,dataset){if(!p.conditions.length)return '<p>Seleziona almeno una condizione per leggere la risposta della curva.</p>';return '<div class="curve-observed-grid">'+overview(p,dataset).map(({condition:c,peak})=>`<article class="curve-observed-card" style="border-top-color:${C.conditionStyle(p,c.id).color}"><h4>${esc(c.name)}</h4><span>Massimo della media osservata di An</span><strong>${fmt(peak?.mean)}</strong><span>µmol CO₂ m⁻² s⁻¹</span><p>${peak?`${p.kind==='aci'?'Ci':'Qleaf'} = ${fmt(peak.x)} ${p.kind==='aci'?'µmol mol⁻¹':'µmol fotoni m⁻² s⁻¹'}<br>n biologico = ${peak.n} · ${peak.sd===null?'DS non disponibile':'DS '+fmt(peak.sd)}`:'Assegna ID biologici e verifica i dati per ottenere una media.'}</p></article>`).join('')+'</div><p class="curve-note">Osservato · massimo fra le medie biologiche ai livelli misurati. I massimi possono trovarsi a livelli diversi: non sono un confronto a pari luce o CO₂ e non sono Asat stimata.</p>';}
 function savedItems(p,records,ids){return root.LCResultsInsight.fitInfo(p,records).filter(i=>!ids||ids.has(i.r.id));}
 function estimatesHTML(p,items,interactive){
- const keys=p.kind==='aci'?['Vcmax','Joper','Rd']:['Asat','alpha','Rd','LCP','Q90'],available=items.filter(i=>i.state.fit).length;
+ const keys=p.kind==='aci'?['Vcmax','Joper','Rd','Vcmax25']:['Asat','alpha','Rd','LCP','Q90','A1500'],available=items.filter(i=>i.state.fit).length;
  const intro=`<p class="curve-fit-status"><strong>${available} / ${items.length} fit salvati coerenti</strong> · ${available===items.length&&items.length?'Stime disponibili per le letture selezionate.':'Le stime mancanti non sono zero. Apri una lettura, verifica i dati e calcola / salva il fit.'}</p>`;
  if(!items.length)return intro+'<p>Nessuna lettura selezionata.</p>';
  if(!available)return intro+(interactive?'<details class="curve-definitions"><summary>Scegli una lettura per preparare il fit</summary>'+items.map(({c,r,state})=>`<p><strong>${esc(c.name)} · ${esc(r.name)}</strong><br>ID ${esc(r.bio||'non assegnato')} · ${esc(state.label)} <button type="button" data-ws-open="${esc(r.id)}" data-cond="${esc(c.id)}" data-target="health">Apri lettura e fit</button></p>`).join('')+'</details>':`<p>${p.kind==='aci'?'Vcmax, J operativo e respirazione apparente non disponibili':'Asat, α, respirazione apparente, LCP e Q90 non disponibili'}: nessun fit corrente salvato. Le curve osservate restano disponibili.</p>`);
