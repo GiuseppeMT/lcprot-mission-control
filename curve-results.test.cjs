@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-require('./experiments-core.js');require('./research-core.js');require('./curve-results.js');
+require('./format-core.js');require('./experiments-core.js');require('./research-core.js');require('./curve-results.js');
 const C=globalThis.LCExperimentsCore,R=globalThis.LCResearchCore,V=globalThis.LCCurveResults;
 const row=(id,bio,a)=>({id,name:id,bio,exclusions:[],rawCsv:`Record,Qleaf,A\n1,0,-1\n2,100,${a}`});
 const p={kind:'aq',conditions:[{id:'a',name:'<Controllo>',readings:[row('a1','P1',10),row('a2','P1',20),row('a3','P2',30),row('missing','',999)]}]};

@@ -1,3 +1,13 @@
+## Clarity 2.23 — Correttezza e leggibilità
+
+- **Statistica dopo i fit:** salvare un fit non blocca più “Calcola e salva analisi” né il salvataggio delle note AI. Il controllo dei dati ora confronta l’esperimento con le stesse esclusioni e gli stessi metadati mostrati a schermo.
+- **Dati al sicuro:** l’app chiede al browser di non cancellare l’archivio locale e mostra un promemoria quando non esiste un backup completo o l’ultimo ha più di 7 giorni.
+- **Numeri coerenti:** un solo formato (virgola decimale, 3 cifre significative, interi sopra 1000 senza arrotondare alle decine, notazione scientifica sotto 0,001). R² è troncato a 3 decimali, quindi 0,9996 non appare come 1. Archivio, CSV ed esportazioni JSON mantengono la precisione completa.
+- **Assi leggibili:** tacche a passi di 1, 2, 2,5 o 5 × 10ⁿ e linea dello zero tratteggiata quando i valori sono negativi, nei grafici di Risultati, confronto, fit, statistica e report.
+- **Livello di confronto A/Q:** all’apertura si parte dalla luce più alta presente in tutte le condizioni visibili, non più dal buio.
+
+Formule, test statistici e schema dei database invariati. Nuovo `format-core.js` con test (`node format-core.test.cjs`).
+
 ## Clarity 2.22 — AI locale leggera
 
 Ragionamento disattivato, risposte brevi e verifica del profilo prima di ogni richiesta. Nessun caricamento automatico, note storiche e archivio preservati. Guida: [AI-LOCALE-2.22.md](AI-LOCALE-2.22.md).

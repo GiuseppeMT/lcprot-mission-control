@@ -19,7 +19,7 @@ function toggleReading(id,on){const c=state.project.conditions.find(c=>c.reading
 function onlyCondition(id){change(s=>{const c=state.project.conditions.find(c=>c.id===id);for(const r of c.readings)s.hidden.delete(r.id);setNative([id]);});}
 function onlyReading(id){const c=state.project.conditions.find(c=>c.readings.some(r=>r.id===id));change(s=>{for(const r of c.readings)s.hidden.add(r.id);s.hidden.delete(id);setNative([c.id]);});}
 function undo(){const s=selection(state.project);if(!s.undo)return;const previous=s.undo;s.undo=null;s.hidden=new Set(previous.hidden);setNative(previous.conditions);refresh();}
-const fmt=v=>Number.isFinite(v)?(Math.abs(v)>0&&Math.abs(v)<.001?v.toExponential(3):Number(v.toPrecision(5)).toLocaleString('it-IT',{maximumFractionDigits:7})):'Non disponibile';
+const fmt=v=>globalThis.LCFormat.num(v,{missing:'Non disponibile'});
 function symbol(p,cid){const a=C.conditionStyle(p,cid);return `<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">${window.LCAnalysisBoard.marker(a.shape,10,10,5,a.color)}</svg>`;}
 function render(payload){if(!ready)return;state=payload;selection(state.project).conditions=[...state.selected];renderChoices();renderResults();renderExport();}
 function renderChoices(){const p=state.project,s=selection(p),visible=visibleReadings(p),total=p.conditions.reduce((n,c)=>n+c.readings.length,0),selected=new Set(state.selected),opened=new Set([...document.querySelectorAll('[data-curve-condition-details][open]')].map(e=>e.dataset.curveConditionDetails));

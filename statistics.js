@@ -2,11 +2,11 @@
 (function(root){'use strict';
 const S=root.LCStatisticsCore,E=root.LCExperimentsCore,$=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const chosen=new Map();let state=null,editing=null,saving=false,revision=0;
-const fmt=v=>Number.isFinite(v)?(v!==0&&(Math.abs(v)<.001||Math.abs(v)>=1e6)?v.toExponential(4).replace('.',','):Number(v.toPrecision(6)).toLocaleString('it-IT',{maximumFractionDigits:8})):'Non disponibile';
+const fmt=v=>globalThis.LCFormat.num(v,{missing:'Non disponibile'});
 const pText=p=>p===0?' < 1e−300':p<.0001?' = '+p.toExponential(4).replace('.',','):' = '+fmt(p);
 function selectedRun(p){const runs=p.statisticalAnalyses||[];return runs.find(r=>r.id===chosen.get(p.id))||runs.at(-1);}
-function plot(run,result){if(result.status!=='ok')return '';const points=[...result.data.a,...result.data.b],lo=Math.min(...points.map(v=>v.a)),hi=Math.max(...points.map(v=>v.a)),pad=(hi-lo||1)*.15,y=v=>240-(v-lo+pad)/(hi-lo+2*pad)*200;let svg='<svg viewBox="0 0 600 310" role="img" aria-label="Valori delle unità indipendenti usati nel test"><rect width="600" height="310" fill="white"/><path d="M70 40V245H550" stroke="#4d6259" fill="none"/>';
-for(let i=0;i<4;i++){const v=lo+(hi-lo||1)*i/3;svg+='<text x="62" y="'+(y(v)+4)+'" text-anchor="end" font-size="14" fill="#182c26">'+esc(fmt(v))+'</text>';}
+function plot(run,result){if(result.status!=='ok')return '';const points=[...result.data.a,...result.data.b],vmin=Math.min(...points.map(v=>v.a)),vmax=Math.max(...points.map(v=>v.a)),sc=root.LCFormat.scale(vmin-(vmax-vmin)*.05,vmax+(vmax-vmin)*.05,4),lo=sc.lo,hi=sc.hi,y=v=>240-(v-lo)/(hi-lo)*200;let svg='<svg viewBox="0 0 600 310" role="img" aria-label="Valori delle unità indipendenti usati nel test"><rect width="600" height="310" fill="white"/><path d="M70 40V245H550" stroke="#4d6259" fill="none"/>';
+for(const v of sc.ticks)svg+='<path d="M70 '+y(v)+'H550" stroke="'+(v===0&&lo<0?'#7d9188':'#e2e9e4')+'"'+(v===0&&lo<0?' stroke-dasharray="5 4"':'')+'/><text x="62" y="'+(y(v)+4)+'" text-anchor="end" font-size="14" fill="#182c26">'+esc(root.LCFormat.tick(v))+'</text>';
 if(run.mode==='paired')result.data.a.forEach((v,i)=>{svg+='<path d="M210 '+y(v.a)+'L440 '+y(result.data.b[i].a)+'" stroke="#8d9f96" stroke-width="1.5"/>';});
 for(const [g,data] of [result.data.a,result.data.b].entries())data.forEach((v,i)=>{const x=(g?440:210)+(run.mode==='paired'?0:((i%5)-2)*7);svg+='<circle cx="'+x+'" cy="'+y(v.a)+'" r="5" fill="'+(g?'#b45309':'#155eef')+'"><title>'+esc(v.bio+' · '+fmt(v.a))+'</title></circle>';});
 svg+='<text x="210" y="277" text-anchor="middle" font-size="16" fill="#182c26">A · '+esc(run.conditionNames[0].slice(0,24))+'</text><text x="440" y="277" text-anchor="middle" font-size="16" fill="#182c26">B · '+esc(run.conditionNames[1].slice(0,24))+'</text></svg>';return svg;}
