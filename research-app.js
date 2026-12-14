@@ -12,7 +12,7 @@ function uniqueId(){return (crypto.randomUUID?crypto.randomUUID():Date.now().toS
 function transact(mode,operation){return new Promise((resolve,reject)=>{let tx=db.transaction(store,mode),req=operation(tx.objectStore(store));let result;req.onsuccess=()=>{result=req.result;};tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(tx.error||Error('Transazione annullata'));tx.onerror=()=>reject(tx.error);});}
 function openDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error('IndexedDB non disponibile.'));let req=indexedDB.open(dbName,1);req.onupgradeneeded=()=>{let d=req.result;if(!d.objectStoreNames.contains(store))d.createObjectStore(store,{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function refresh(){sessions=await transact('readonly',o=>o.getAll());sessions.sort((a,b)=>String(b.updated).localeCompare(String(a.updated)));renderSessionSelectors();}
-function renderSessionSelectors(){let controls=['researchSelect','healthSelect','curveSelect','reportSelect'];for(let id of controls){const el=$(id);if(!el)continue;let current=session?.id||'';el.innerHTML='<option value="">— Scegli lettura —</option>'+sessions.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.meta?.plant||'Senza ID')+' · '+esc(x.meta?.species||'Specie')+' · '+esc(x.filename||'Nessun CSV')+'</option>').join('');el.value=sessions.some(s=>s.id===current)?current:'';}}
+function renderSessionSelectors(){let controls=['researchSelect','healthSelect','curveSelect','reportSelect'];for(let id of controls){const el=$(id);if(!el)continue;let current=session?.id||'';el.innerHTML='<option value="">— Scegli lettura —</option>'+sessions.map(x=>'<option value="'+esc(x.id)+'">'+[x.meta?.plant||'Senza ID',x.meta?.species,x.filename||'Nessun CSV'].filter(Boolean).map(esc).join(' · ')+'</option>').join('');el.value=sessions.some(s=>s.id===current)?current:'';}}
 const dateNow=()=>{let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 const baseMeta=()=>({species:'Ocimum basilicum',cultivar:'',plant:'',leaf:'',operator:'',date:dateNow(),type:'aq',light:'led',treatment:'',area:'',tlmethod:'unknown',co2mode:'ambient',co2set:'',flow:'',temp:'',notes:''});
 function metaValue(meta,k){let v=String(meta?.[k]??'');if(k==='date'&&/(Z|[+-]\d\d:\d\d)$/.test(v)){const d=new Date(v);if(!Number.isNaN(+d))v=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}return v;}
@@ -122,7 +122,7 @@ async function commitFit(){
  const snapshot={cameraSignature,at:new Date().toISOString(),originalSHA256:session.sha256,kind:analysis.kind,model:analysis.model,settings,excluded:[...exclusions],excludeNotes:structuredClone(session.exclusionNotes||{}),params:structuredClone(analysis.params),metrics:structuredClone(analysis.metrics),ci:structuredClone(analysis.ci),issues:[...analysis.issues],bootstrapN:analysis.bootstrapN};
  delete session.cameraChanged;session.fitSettings=settings;session.fitSnapshots=[...(session.fitSnapshots||[]),snapshot].slice(-30);
  stamp('fit_saved','Fit '+analysis.model+' salvato: '+analysis.metrics.n+' punti, esclusi '+exclusions.size+'; R² = '+f(analysis.metrics.r2,3));
- await transact('readwrite',o=>o.put(storageSession()));await refresh();renderCurrent();toast('Analisi, scelte del modello e parametri salvati nel diario (ultime 30 versioni).');
+ await transact('readwrite',o=>o.put(storageSession()));await refresh();renderCurrent();toast('Analisi, scelte del modello e parametri salvati nel diario (ultime 30 versioni).');return true;
 }
 function saveAnalysisJson(){if(!session||!analysis?.ok)return toast('Nessun fit da esportare.',true);let r={software:'LCproT Research 1.1.0',experimentId:session.id,file:session.filename,sha256:session.sha256,meta:session.meta,exclusions:session.exclusions,exclusionNotes:session.exclusionNotes,fit:{kind:analysis.kind,model:analysis.model,params:analysis.params,metrics:analysis.metrics,issues:analysis.issues,bootstrapN:analysis.bootstrapN,ci:analysis.ci,regimes:analysis.regimes,setup:analysis.setup}};download(JSON.stringify(r,null,2),'LCproT_Research_fit_'+session.meta.plant+'.json','application/json');}
 function makeReport(){
@@ -197,6 +197,14 @@ const newlyDone=(w.done||[]).filter(n=>!(old?.done||[]).includes(n));
 session.workflow=w;
 for(const n of newlyDone)stamp('workflow_stage','Passaggio '+(n+1)+' completato: '+['Scheda','SQS','Camera','Acclimatazione','Acquisizione','CSV','Health Check','Curve Lab','Report / Backup'][n]);
 await transact('readwrite',o=>o.put(storageSession()));await refresh();}
+// Clarity 2.25: fit and save every reading with one model. Each fit is exactly the one the user would compute and save by hand.
+async function fitAll(project,items,opts={},progress=()=>{}){const out=[];let i=0;for(const {c,r} of items){progress(++i,items.length,r.name);let ok=false,reason='';
+ try{const opened=r.legacyId?await selectExperiment(r.legacyId):await openReading(r,{kind:project.kind,condition:c.name,experiment:project.name});if(opened===false)throw Error('lettura non apribile');
+  if(project.kind==='aq')$('curveModel').value=opts.model||'nonrect-theta';else $('curveTempCorr').checked=opts.tempCorrection!==false;recomputeFit();
+  if(!analysis?.ok)throw Error(analysis?.reason||'fit non riuscito');if(await commitFit()!==true)throw Error('fit non salvato, controlla la scheda');ok=true;}
+ catch(e){reason=e.message;}
+ out.push({reading:r.id,name:r.name,condition:c.name,ok,reason,model:analysis?.model,aicc:analysis?.metrics?.aicc,alternative:analysis?.comparison||null,issues:ok?analysis.issues.length:0});}
+ return out;}
 async function openReading(reading,context){
  const id='reading:'+reading.id;if(id!==session?.id&&!allowSwitch())return false;const existing=await transact('readonly',o=>o.get(id));
  if(!existing){const now=new Date().toISOString(),meta={...baseMeta(),species:'',...(reading.meta||{}),plant:reading.bio||reading.meta?.plant||'Da assegnare',type:context.kind,treatment:context.condition,notes:[reading.meta?.notes,'Esperimento: '+context.experiment].filter(Boolean).join('\n')};
@@ -226,7 +234,7 @@ async function bulkMetadata(items,changes){
  window.dispatchEvent(new Event('lc:bulk-metadata'));return {changed,batch,refreshWarning};
 }
 async function keepDraftAndReload(){if(metadataSaving||!session)return false;const id=session.id;if(hasUnsavedChanges()){await window.LCRecovery?.flushMetadata();await window.LCVault.saveMetadata(id,readMeta(),session.updated);}await refresh();return selectExperiment(id,true,undefined,true);}
-window.LCResearch={keepDraftAndReload,isSavingMetadata:()=>metadataSaving,bulkMetadata,reloadArchive:refresh,hasUnsavedChanges,openReading,onTab,getState:()=>({session,sessions,parsed,analysis}),saveWorkflow,makeNew,selectExperiment,saveMeta,saveQuickMeta,attachFile};
+window.LCResearch={fitAll,keepDraftAndReload,isSavingMetadata:()=>metadataSaving,bulkMetadata,reloadArchive:refresh,hasUnsavedChanges,openReading,onTab,getState:()=>({session,sessions,parsed,analysis}),saveWorkflow,makeNew,selectExperiment,saveMeta,saveQuickMeta,attachFile};
 async function init(){for(let selectId of ['researchSelect','healthSelect','curveSelect','reportSelect'])$(selectId).addEventListener('change',e=>selectExperiment(e.target.value));
 $('researchNew').onclick=makeNew;$('researchSave').onclick=saveMeta;$('researchDelete').onclick=delExperiment;$('researchFile').onchange=e=>attachCSV(e.target);$('researchBackup').onclick=exportBackup;$('researchRestore').onchange=e=>importBackup(e.target);$('researchIndex').onclick=metaCSV;
 $('healthManualButton').onclick=runManual;
