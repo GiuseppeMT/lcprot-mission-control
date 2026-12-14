@@ -36,3 +36,11 @@ assert.equal(E.summarize(E.metricSeries(E.metricDataset(p,C),'an')).find(v=>v.x=
 p={kind:'aci',conditions:[{id:'a',name:'A',readings:[reading('c1','P1',[[1500,10,180,400],[1500,4,70,100]]),reading('c2','P2',[[1500,12,230,401],[1500,5,82,99]])]}]};
 pts=E.biologicalPoints(E.metricSeries(E.metricDataset(p,C),'an'));assert.deepEqual([...new Set(pts.map(v=>v.x))].sort((a,b)=>a-b),[76,205]);
 console.log('levels: OK');
+// 8. A scoped copy keeps the full-experiment levels when it carries xLevels.
+p={kind:'aq',conditions:[{id:'a',name:'A',readings:[reading('r1','P1',[[0,-1,400,400],[1498,20,250,400]])]},{id:'b',name:'B',readings:[reading('r2','P2',[[0,-1,400,400],[1504,22,260,400]])]}]};
+const scoped={...p,conditions:[p.conditions[0]],xLevels:E.levels(p,C)};
+assert.deepEqual(E.metricDataset(scoped,C)[0].rows.map(r=>r.x),[0,1501]);
+// 9. Bootstrap refits converge: (almost) every resample is kept.
+const fl=C.fitLight([0,25,50,100,200,400,700,1000,1500,2000].flatMap((q,i)=>[0,1].map(k=>{const z=.06*q,P=22,t=.8;return {x:q,a:(z+P-Math.sqrt((z+P)**2-4*t*z*P))/(2*t)-1.5+((i*7+k*3)%5-2)*.15};})));
+assert.ok(fl.bootstrapN>=180,'bootstrapN '+fl.bootstrapN);
+console.log('scoped levels + bootstrap: OK');
