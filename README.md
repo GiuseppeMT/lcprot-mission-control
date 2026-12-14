@@ -1,3 +1,12 @@
+## Clarity 2.25 — Flusso più rapido
+
+- **Condizioni in un colpo:** in Organizza puoi scrivere `Controllo, Siccità, Ombra` e aggiungerle tutte insieme. Dopo l’aggiunta resti in Organizza, con il campo pronto per la condizione successiva; le condizioni già presenti non vengono duplicate.
+- **Importazione dal nome del file:** condizione e replica biologica vengono proposte dal nome del CSV (`siccita_P3.csv` → Siccità, S-P3; anche `pianta2`, `rep4`, accenti e maiuscole). I campi proposti sono evidenziati in giallo finché non li modifichi; nulla viene archiviato senza conferma. Se due condizioni iniziano con la stessa lettera, il prefisso si allunga (CO-P1, CA-P1).
+- **Calcola e salva i fit:** in Risultati un pulsante calcola e salva i fit di tutte le letture selezionate con lo stesso modello (θ stimato per A/Q, FvCB con Γ* e K da Tleaf per A/Ci), con avanzamento e riepilogo: fit riusciti, confronto AICc con la rettangolare, avvisi e motivi dei fit non riusciti. Ogni fit è identico a quello calcolato a mano.
+- Schede di importazione più compatte; il selettore delle letture non mostra più “Specie” come se fosse un valore.
+
+Test: `node mission-core.test.cjs`.
+
 ## Clarity 2.24 — Fit più affidabili
 
 - **Curva di luce:** il modello predefinito è l’iperbole non rettangolare con θ stimato (4 parametri). Su dati sintetici a valori noti ritrova α, θ, Asat e Rd entro pochi punti percentuali, mentre l’iperbole rettangolare sovrastimava α di circa il 49%. Rettangolare e θ = 0,7 restano disponibili, con un avviso sul bias noto. Nuovo parametro **A1500**, interno al range misurato. Un avviso segnala quando Asat supera di oltre il 10% l’A massima osservata.

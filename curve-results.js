@@ -53,11 +53,16 @@ function decorateReport(html,p,records,options={}){
 }
 root.LCCurveResults={overview,observedHTML,estimatesHTML,levelText,decorateReport};
 if(typeof document==='undefined')return;
-let state=null,ready=false;const $=id=>document.getElementById(id);
+let state=null,ready=false,fitAllRunning=false,fitAllStatus='';const $=id=>document.getElementById(id);
+function fitAllBar(p,items){if(!items.length)return '';const missing=items.filter(i=>!i.state.fit).length;return `<div class="curve-fit-all"><button type="button" id="curveFitAll" class="primary" ${fitAllRunning?'disabled':''}>${fitAllRunning?'Calcolo in corso…':missing?`Calcola e salva i fit · ${missing} da fare`:`Ricalcola e salva tutti i fit · ${items.length}`}</button><span>${p.kind==='aci'?'FvCB con Γ* e K da Tleaf':'Iperbole non rettangolare con θ stimato'}, stesso modello per tutte le letture selezionate.</span><p id="curveFitAllStatus" role="status">${esc(fitAllStatus)}</p></div>`;}
+async function runFitAll(){if(fitAllRunning)return;const p=root.LCExperiments.current(),ids=new Set(root.LCComparisonSelection.snapshot()?.visible||[]),all=savedItems(p,root.LCResearch.getState().sessions,ids),todo=all.some(i=>!i.state.fit)?all.filter(i=>!i.state.fit):all;if(!todo.length)return;fitAllRunning=true;fitAllStatus='Avvio…';render();
+ try{const out=await root.LCResearch.fitAll(p,todo,{},(i,n,name)=>{fitAllStatus=`Fit ${i} di ${n} · ${name}`;const el=$('curveFitAllStatus');if(el)el.textContent=fitAllStatus;});const ok=out.filter(o=>o.ok),bad=out.filter(o=>!o.ok),better=ok.filter(o=>o.alternative&&Number.isFinite(o.aicc)&&o.aicc<o.alternative.aicc).length,warn=ok.filter(o=>o.issues).length;
+  fitAllStatus=`${ok.length} fit salvati su ${out.length}.`+(p.kind==='aq'&&ok.length?` AICc migliore della rettangolare in ${better} su ${ok.length}.`:'')+(warn?` ${warn} con avvisi da leggere nella tabella.`:'')+(bad.length?' Non riusciti: '+bad.map(o=>o.name+' ('+o.reason+')').join('; ')+'.':'');}
+ catch(e){fitAllStatus='Calcolo interrotto: '+e.message;}finally{fitAllRunning=false;render();}}
 function render(){if(!ready||!state)return;const p=root.LCExperiments.current();if(!p||p.id!==state.project.id)return;
  const ids=new Set(root.LCComparisonSelection.snapshot()?.visible||[]),dataset=state.dataset.filter(s=>ids.has(s.reading)),scope={...p,conditions:p.conditions.filter(c=>state.selected.includes(c.id))};
  $('curveObserved').innerHTML=observedHTML(scope,dataset);
- const items=savedItems(p,root.LCResearch.getState().sessions,ids);$('curveEstimatesBody').innerHTML=estimatesHTML(p,items,true);
+ const items=savedItems(p,root.LCResearch.getState().sessions,ids);$('curveEstimatesBody').innerHTML=fitAllBar(p,items)+estimatesHTML(p,items,true);
  $('curveOverviewContext').textContent=root.LCComparisonSelection.shortLabel(p)+' · massimi descrittivi';
  const x=$('expMetricX').value===''?null:Number($('expMetricX').value);$('curveLevelNote').textContent=levelText(p,x);$('curveLevelNote').classList.toggle('is-dark-point',p.kind==='aq'&&x===0);
  $('curvePointTitle').textContent=p.kind==='aq'&&x===0?'3 · Confronto al buio':'3 · Confronto a un livello';
@@ -76,6 +81,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  $('storyTab-parameters').textContent='Parametri al livello scelto';
  $('reportPreviewContext').after(Object.assign(document.createElement('p'),{className:'curve-note',textContent:'Il report inizia dall’intera curva e dalle stime salvate. Il confronto a un livello è una sezione separata.'}));
  ready=true;
+ document.addEventListener('click',e=>{if(e.target.closest('#curveFitAll'))runFitAll();});
  window.addEventListener('lc:metrics-render',e=>{state=e.detail;render();});
  for(const event of ['lc:metric-x','lc:research','lc:experiment-step'])window.addEventListener(event,render);
  $('experimentReportMode').addEventListener('change',render);$('reportScope').addEventListener('change',render);
