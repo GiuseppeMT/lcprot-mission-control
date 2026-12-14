@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+require('./format-core.js');
+const {num,scale,tick}=globalThis.LCFormat;
+assert.equal(num(19.3412),'19,3');assert.equal(num(0.9324),'0,932');assert.equal(num(-7.66444),'-7,66');
+assert.equal(num(2558.5039),'2559');assert.equal(num(12345.6),'12.346');assert.equal(num(0),'0');
+assert.equal(num(0.00012345),'1,23e-4');assert.equal(num(NaN),'Non disponibile');assert.equal(num(undefined,{missing:'—'}),'—');
+assert.equal(num(0.10674),'0,107');assert.equal(num(150),'150');assert.equal(num(1.5,{sig:4}),'1,5');
+let s=scale(-3.16,22);assert.deepEqual(s.ticks,[-5,0,5,10,15,20,25]);assert.equal(s.lo,-5);assert.equal(s.hi,25);
+s=scale(0,2000);assert.deepEqual(s.ticks,[0,500,1000,1500,2000]);
+s=scale(0,1,5);assert.deepEqual(s.ticks,[0,.2,.4,.6,.8,1]);
+s=scale(0.012,0.047,4);assert.ok(s.ticks.every(t=>String(t).length<=6),s.ticks.join());assert.ok(s.lo<=0.012&&s.hi>=0.047);
+s=scale(13.47,16.45,4);assert.ok(s.lo<=13.47&&s.hi>=16.45&&s.ticks.length<=7);
+s=scale(5,5);assert.ok(s.lo<5&&s.hi>5);s=scale(NaN,3);assert.equal(s.lo,0);
+assert.equal(tick(0.30000000000000004),'0,3');assert.equal(tick(-5),'-5');assert.equal(tick(1500),'1500');
+const {r2}=globalThis.LCFormat;assert.equal(r2(0.99996),'0,999');assert.equal(r2(0.9),'0,900');assert.equal(r2(NaN),'—');
+console.log('format-core: OK');

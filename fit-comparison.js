@@ -1,7 +1,7 @@
 /* Clarity 2.21: descriptive comparisons of saved curve parameters.
  * CSV fits -> declared biological ID -> condition. No new fit or statistical test. */
 (function(root){'use strict';
-const F=Number.isFinite,C=root.LCExperimentsCore,esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=v=>F(v)?Number(v.toPrecision(4)).toLocaleString('it-IT',{maximumFractionDigits:6}):'Non disponibile';
+const F=Number.isFinite,C=root.LCExperimentsCore,esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=v=>globalThis.LCFormat.num(v,{missing:'Non disponibile'});
 const defs={Asat:['Asat','µmol CO₂ m⁻² s⁻¹'],alpha:['α apparente','mol CO₂ mol⁻¹ fotoni'],Rd:['Respirazione apparente','µmol CO₂ m⁻² s⁻¹'],LCP:['LCP','µmol fotoni m⁻² s⁻¹'],Q90:['Q90 lordo','µmol fotoni m⁻² s⁻¹'],Vcmax:['Vcmax apparente','µmol CO₂ m⁻² s⁻¹'],Joper:['J operativo','µmol elettroni m⁻² s⁻¹']};
 const keys=p=>p.kind==='aci'?['Vcmax','Joper','Rd']:['Asat','alpha','Rd','LCP','Q90'];
 function modelGroup(f,kind){

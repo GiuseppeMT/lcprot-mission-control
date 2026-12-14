@@ -3,7 +3,7 @@
 (function(root){'use strict';
 const $=id=>document.getElementById(id),C=root.LCExperimentsCore,I=root.LCResultsInsight,
 esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),finite=Number.isFinite,
-fmt=v=>finite(v)?(Math.abs(v)>0&&Math.abs(v)<.001?v.toExponential(3).replace('.',','):Number(v.toPrecision(4)).toLocaleString('it-IT',{maximumFractionDigits:6})):'Non disponibile';
+fmt=v=>globalThis.LCFormat.num(v,{missing:'Non disponibile'});
 let ready=false,state=null,lastProject='',reportSettings=new Map(),step='setup';
 function settings(id){if(!reportSettings.has(id))reportSettings.set(id,{scope:'selection',parameters:true,context:true,methods:true,sources:true});return reportSettings.get(id);}
 function symbol(p,id){const s=C.conditionStyle(p,id);return `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">${root.LCAnalysisBoard.marker(s.shape,10,10,5,s.color)}</svg>`;}
