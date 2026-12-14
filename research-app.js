@@ -197,7 +197,7 @@ const newlyDone=(w.done||[]).filter(n=>!(old?.done||[]).includes(n));
 session.workflow=w;
 for(const n of newlyDone)stamp('workflow_stage','Passaggio '+(n+1)+' completato: '+['Scheda','SQS','Camera','Acclimatazione','Acquisizione','CSV','Health Check','Curve Lab','Report / Backup'][n]);
 await transact('readwrite',o=>o.put(storageSession()));await refresh();}
-// Clarity 2.25: fit and save every reading with one model. Each fit is exactly the one the user would compute and save by hand.
+// Clarity 2.26: fit and save every reading with one model. Each fit is exactly the one the user would compute and save by hand.
 async function fitAll(project,items,opts={},progress=()=>{}){const out=[];let i=0;for(const {c,r} of items){progress(++i,items.length,r.name);let ok=false,reason='';
  try{const opened=r.legacyId?await selectExperiment(r.legacyId):await openReading(r,{kind:project.kind,condition:c.name,experiment:project.name});if(opened===false)throw Error('lettura non apribile');
   if(project.kind==='aq')$('curveModel').value=opts.model||'nonrect-theta';else $('curveTempCorr').checked=opts.tempCorrection!==false;recomputeFit();
