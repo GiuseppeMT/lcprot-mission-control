@@ -1,3 +1,13 @@
+## Clarity 2.26 — Nuovo aspetto
+
+- **Barra dell’app compatta:** logo, Diario ed Esperimento in alto; Strumenti, backup, leggibilità, animazioni e tema nel menu ⋯.
+- **Passi con stato:** Organizza, Importa e Risultati mostrano cosa è fatto ("3 condizioni", "9 CSV", "fit 9/9") con un segno di spunta.
+- **Palette unica:** un solo verde come colore d’azione, sfondi e bordi neutri; carattere Inter quando disponibile.
+- **Filtri del grafico a pulsanti:** ogni condizione è un pulsante da accendere o spegnere sopra il grafico.
+- **Telefono:** i passi diventano una barra in basso, l’intestazione occupa una sola riga.
+
+Solo presentazione: dati, calcoli e formati salvati non cambiano. Stili in `clarity-ui.css`, comportamento in `clarity-ui.js`.
+
 ## Clarity 2.25 — Flusso più rapido
 
 - **Condizioni in un colpo:** in Organizza puoi scrivere `Controllo, Siccità, Ombra` e aggiungerle tutte insieme. Dopo l’aggiunta resti in Organizza, con il campo pronto per la condizione successiva; le condizioni già presenti non vengono duplicate.
