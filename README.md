@@ -1,3 +1,14 @@
+## Clarity 2.24 — Fit più affidabili
+
+- **Curva di luce:** il modello predefinito è l’iperbole non rettangolare con θ stimato (4 parametri). Su dati sintetici a valori noti ritrova α, θ, Asat e Rd entro pochi punti percentuali, mentre l’iperbole rettangolare sovrastimava α di circa il 49%. Rettangolare e θ = 0,7 restano disponibili, con un avviso sul bias noto. Nuovo parametro **A1500**, interno al range misurato. Un avviso segnala quando Asat supera di oltre il 10% l’A massima osservata.
+- **A/Ci:** Γ*, Kc e Ko sono calcolati da Tleaf e dalla pressione del CSV (Bernacchi et al. 2001); la casella si può disattivare per tornare ai valori manuali. Nuovo parametro **Vcmax a 25 °C**. Sotto Γ* il modello non si ferma più a −Rd.
+- **Livelli X con tolleranza:** in A/Q i valori di Qleaf entro 3% + 5 µmol m⁻² s⁻¹ formano un solo livello (1498 e 1502 diventano 1500); in A/Ci i livelli seguono Cref e prendono la Ci mediana. Medie, statistica e confronti non perdono più piante per piccole differenze di luce.
+- **Incertezza:** bootstrap da 80 a 200 ricampionamenti; ogni ricampionamento riparte dal fit sui dati completi e viene tenuto solo se l’ottimizzazione converge; RMSE calcolato con n − p.
+- **Report su una selezione:** i livelli X sono quelli dell’intero esperimento, così una pianta a 1498 resta nel livello 1500 anche se è l’unica selezionata.
+- **CSV:** Qleaf ha la precedenza su PAR quando ci sono entrambe le colonne; la pressione è letta anche da colonne Pamb/Patm e convertita da mbar a kPa.
+
+I fit già salvati restano invariati e raggruppati per modello. Test: `node research-fit.test.cjs`.
+
 ## Clarity 2.23 — Correttezza e leggibilità
 
 - **Statistica dopo i fit:** salvare un fit non blocca più “Calcola e salva analisi” né il salvataggio delle note AI. Il controllo dei dati ora confronta l’esperimento con le stesse esclusioni e gli stessi metadati mostrati a schermo.

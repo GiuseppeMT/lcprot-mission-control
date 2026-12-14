@@ -2,10 +2,11 @@
  * CSV fits -> declared biological ID -> condition. No new fit or statistical test. */
 (function(root){'use strict';
 const F=Number.isFinite,C=root.LCExperimentsCore,esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=v=>globalThis.LCFormat.num(v,{missing:'Non disponibile'});
-const defs={Asat:['Asat','µmol CO₂ m⁻² s⁻¹'],alpha:['α apparente','mol CO₂ mol⁻¹ fotoni'],Rd:['Respirazione apparente','µmol CO₂ m⁻² s⁻¹'],LCP:['LCP','µmol fotoni m⁻² s⁻¹'],Q90:['Q90 lordo','µmol fotoni m⁻² s⁻¹'],Vcmax:['Vcmax apparente','µmol CO₂ m⁻² s⁻¹'],Joper:['J operativo','µmol elettroni m⁻² s⁻¹']};
-const keys=p=>p.kind==='aci'?['Vcmax','Joper','Rd']:['Asat','alpha','Rd','LCP','Q90'];
+const defs={Asat:['Asat','µmol CO₂ m⁻² s⁻¹'],alpha:['α apparente','mol CO₂ mol⁻¹ fotoni'],Rd:['Respirazione apparente','µmol CO₂ m⁻² s⁻¹'],LCP:['LCP','µmol fotoni m⁻² s⁻¹'],Q90:['Q90 lordo','µmol fotoni m⁻² s⁻¹'],Vcmax:['Vcmax apparente','µmol CO₂ m⁻² s⁻¹'],Joper:['J operativo','µmol elettroni m⁻² s⁻¹'],A1500:['A a 1500','µmol CO₂ m⁻² s⁻¹'],theta:['θ curvatura','adimensionale'],Vcmax25:['Vcmax a 25 °C','µmol CO₂ m⁻² s⁻¹']};
+const keys=p=>p.kind==='aci'?['Vcmax','Joper','Rd','Vcmax25']:['Asat','alpha','Rd','LCP','Q90','A1500','theta'];
 function modelGroup(f,kind){
- if(kind==='aq'&&['rect','nonrect'].includes(f.model))return {id:JSON.stringify(['aq',f.model]),label:f.model==='rect'?'Iperbole rettangolare':'Iperbole non rettangolare · θ = 0,7'};
+ if(kind==='aq'&&['rect','nonrect','nonrect-theta'].includes(f.model))return {id:JSON.stringify(['aq',f.model]),label:{rect:'Iperbole rettangolare',nonrect:'Iperbole non rettangolare · θ = 0,7','nonrect-theta':'Iperbole non rettangolare · θ stimato'}[f.model]};
+ if(kind==='aci'&&f.model==='FvCB-T')return {id:JSON.stringify(['aci',f.model]),label:'FvCB · Γ* e K da Tleaf (Bernacchi 2001)'};
  if(kind==='aci'&&f.model==='FvCB-min'){
   const gamma=F(f.settings?.gamma)?f.settings.gamma:42.75,k=F(f.settings?.k)?f.settings.k:710;
   return {id:JSON.stringify(['aci',f.model,gamma,k]),label:`FvCB minimale · Γ* ${fmt(gamma)} · K ${fmt(k)}`};
